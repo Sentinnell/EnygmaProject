@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Anahtar</title>
+<meta name="claude:search" content="Tarayıcıda uçtan uca şifreli çalışan bir mesajlaşma sitesi prototipi. Kullanıcı takma ad ve şifreyle kayıt olur, kendisine bir anahtar kod verilir ve yalnızca bu kodu bilen kişilere mesaj gönderilebilir. Sade, gri-mavi tonlarda bir arayüzü var. Signal benzeri web mesajlaşma uygulaması gibi düşünülebilir.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#dde3e7;--panel:#f3f5f6;--ink:#18232c;--mute:#5b6a75;--line:#b8c3ca;--acc:#245a52;--acc-ink:#fff;--mine:#245a52;--mine-ink:#fff;--theirs:#e3e8eb;--warn:#fff3d6;--warn-line:#c99a2e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14191d;--panel:#1d252b;--ink:#e4eaee;--mute:#8d9ca7;--line:#35424b;--acc:#5fb3a2;--acc-ink:#0f1a18;--mine:#2c6b61;--mine-ink:#fff;--theirs:#2a343b;--warn:#3a3118;--warn-line:#a98424;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14191d;--panel:#1d252b;--ink:#e4eaee;--mute:#8d9ca7;--line:#35424b;--acc:#5fb3a2;--acc-ink:#0f1a18;--mine:#2c6b61;--mine-ink:#fff;--theirs:#2a343b;--warn:#3a3118;--warn-line:#a98424;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* giriş */
+#auth{min-height:100%;display:grid;place-items:center;padding:20px}
+.box{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:28px}
+.brand{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 20px;font-size:14px}
+.note{background:var(--warn);border-left:4px solid var(--warn-line);padding:12px 14px;font-size:14px;margin-bottom:22px}
+.note b{display:block;margin-bottom:2px}
+.switch{display:flex;gap:18px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.switch button{background:none;border:0;padding:8px 0;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.switch button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc);font-weight:600}
+label{display:block;font-size:14px;margin:12px 0 4px}
+input,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px 12px}
+.btn{background:var(--acc);color:var(--acc-ink);border:0;border-radius:4px;padding:10px 16px;cursor:pointer;font-weight:600}
+.btn.full{width:100%;margin-top:18px}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.err{color:#b3261e;font-size:14px;min-height:20px;margin-top:10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .err{color:#ff8a80}}
+.fine{font-size:13px;color:var(--mute);margin-top:14px}
+
+/* uygulama */
+#app{height:100%;display:grid;grid-template-columns:300px 1fr}
+aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.me{padding:16px;border-bottom:1px solid var(--line)}
+.me h2{margin:0;font-size:17px}
+.codebox{margin-top:10px;font:12px/1.4 ui-monospace,Consolas,monospace;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px;user-select:all}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.row .btn{padding:6px 10px;font-size:13px}
+.fp{font-size:12px;color:var(--mute);margin-top:6px}
+.add{padding:16px;border-bottom:1px solid var(--line)}
+.add h3,.list h3{margin:0 0 8px;font-size:14px}
+.list{flex:1;overflow:auto;padding:16px 0}
+.list h3{padding:0 16px}
+.c{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;padding:10px 16px;cursor:pointer}
+.c:hover{background:var(--bg)}
+.c[aria-current=true]{background:var(--bg);border-left-color:var(--acc)}
+.c small{display:block;color:var(--mute);font:11px ui-monospace,Consolas,monospace}
+.c .dot{float:right;background:var(--acc);color:var(--acc-ink);border-radius:9px;font-size:11px;padding:0 7px}
+.empty{padding:0 16px;color:var(--mute);font-size:14px}
+main{display:flex;flex-direction:column;min-height:0;min-width:0}
+.top{padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top b{display:block}
+.top span{font-size:13px;color:var(--mute)}
+#msgs{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:min(520px,80%);padding:8px 12px;border-radius:4px;background:var(--theirs);align-self:flex-start;overflow-wrap:anywhere}
+.m.me{background:var(--mine);color:var(--mine-ink);align-self:flex-end}
+.m time{display:block;font-size:11px;opacity:.7;margin-top:2px}
+.ph{margin:auto;max-width:360px;text-align:center;color:var(--mute);font-size:14px}
+form.send{display:flex;gap:10px;padding:12px 20px;border-top:1px solid var(--line);background:var(--panel)}
+form.send textarea{resize:none;height:44px}
+@media (max-width:720px){
+  #app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  aside{max-height:46vh;border-right:0;border-bottom:1px solid var(--line)}
+  .codebox{max-height:3.2em;overflow:auto}
+}
+</style>
+</head>
+<body>
+
+<section id="auth">
+  <div class="box">
+    <h1 class="brand">Anahtar</h1>
+    <p class="sub">Mesajlarınız tarayıcınızda şifrelenir. Sunucu içeriği okuyamaz.</p>
+    <div class="note">
+      <b>Kişisel bilgilerinizi kullanmayın.</b>
+      Asla gerçek adınızla, e-postanızla veya telefonunuzla giriş yapmayın. Kendinize bir takma ad (nickname) seçin.
+    </div>
+    <div class="switch" role="tablist">
+      <button role="tab" id="t-in" aria-selected="true">Giriş yap</button>
+      <button role="tab" id="t-up" aria-selected="false">Kayıt ol</button>
+    </div>
+    <label for="nick">Takma ad</label>
+    <input id="nick" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24">
+    <label for="pw">Şifre</label>
+    <input id="pw" type="password" autocomplete="off">
+    <div id="pw2w" class="hidden">
+      <label for="pw2">Şifre (tekrar)</label>
+      <input id="pw2" type="password" autocomplete="off">
+      <p class="fine">Şifrenizi unutursanız hesabınız ve mesajlarınız kurtarılamaz. Bunu yapabilecek kimse yok, site sahibi de dahil.</p>
+    </div>
+    <button class="btn full" id="go">Giriş yap</button>
+    <div class="err" id="err" role="alert"></div>
+  </div>
+</section>
+
+<section id="app" class="hidden">
+  <aside>
+    <div class="me">
+      <h2 id="mynick"></h2>
+      <div class="fp">Anahtar kodunuz. Mesaj almak isteyen kişiye bunu verin.</div>
+      <div class="codebox" id="mycode"></div>
+      <div class="row">
+        <button class="btn ghost" id="copy">Kodu kopyala</button>
+        <button class="btn ghost" id="out">Çıkış yap</button>
+      </div>
+      <div class="fp" id="myfp"></div>
+    </div>
+    <div class="add">
+      <h3>Kişi ekle</h3>
+      <input id="ccode" placeholder="Karşı tarafın anahtar kodu" autocomplete="off" spellcheck="false">
+      <input id="cname" placeholder="Ona vereceğiniz isim" style="margin-top:6px" maxlength="24">
+      <button class="btn full" id="addb" style="margin-top:8px">Ekle</button>
+      <div class="err" id="aerr"></div>
+    </div>
+    <div class="list">
+      <h3>Kişiler</h3>
+      <div id="clist"></div>
+    </div>
+  </aside>
+  <main>
+    <div class="top"><div><b id="tname">Kimse seçili değil</b><span id="tfp"></span></div><span>Uçtan uca şifreli</span></div>
+    <div id="msgs"><div class="ph">Başlamak için soldan bir kişi ekleyin. Anahtar kodu olmayan kişiye mesaj gönderilemez.</div></div>
+    <form class="send" id="sf" autocomplete="off">
+      <textarea id="txt" placeholder="Mesaj yazın" disabled></textarea>
+      <button class="btn" id="sb" disabled>Gönder</button>
+    </form>
+  </main>
+</section>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id), enc=new TextEncoder(), dec=new TextDecoder();
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const ECDH={name:'ECDH',namedCurve:'P-256'};
+let mode='in', me=null, contacts={}, current=null, keyCache={};
+// Sunucu yerine geçici taşıyıcı: aynı tarayıcıdaki sekmeler arası. Gerçek sürümde WebSocket olacak.
+let bus=null; try{bus=new BroadcastChannel('anahtar-demo')}catch(e){}
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
+
+async function pwKey(pw,salt){
+  const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function fingerprint(code){
+  const h=await crypto.subtle.digest('SHA-256',unb(code));
+  return [...new Uint8Array(h).slice(0,6)].map(x=>x.toString(16).padStart(2,'0')).join(' ');
+}
+async function shared(code){
+  if(keyCache[code])return keyCache[code];
+  const pub=await crypto.subtle.importKey('raw',unb(code),ECDH,false,[]);
+  return keyCache[code]=await crypto.subtle.deriveKey({name:'ECDH',public:pub},me.priv,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+
+function setMode(m){
+  mode=m;
+  $('t-in').setAttribute('aria-selected',m==='in');$('t-up').setAttribute('aria-selected',m==='up');
+  $('pw2w').classList.toggle('hidden',m==='in');
+  $('go').textContent=m==='in'?'Giriş yap':'Kayıt ol';$('err').textContent='';
+}
+$('t-in').onclick=()=>setMode('in');$('t-up').onclick=()=>setMode('up');
+
+$('go').onclick=async()=>{
+  const nick=$('nick').value.trim().toLowerCase(), pw=$('pw').value, err=$('err');err.textContent='';
+  if(!/^[a-z0-9_.-]{3,24}$/.test(nick))return err.textContent='Takma ad 3-24 karakter olmalı: harf, rakam, nokta, tire veya alt çizgi.';
+  if(pw.length<8)return err.textContent='Şifre en az 8 karakter olmalı.';
+  $('go').disabled=true;
+  try{
+    if(mode==='up'){
+      if(pw!==$('pw2').value)throw 'Şifreler aynı değil.';
+      if(store.get('acc:'+nick))throw 'Bu takma ad alınmış. Başka bir tane seçin.';
+      const kp=await crypto.subtle.generateKey(ECDH,true,['deriveKey']);
+      const jwk=await crypto.subtle.exportKey('jwk',kp.privateKey);
+      const pub=b64(await crypto.subtle.exportKey('raw',kp.publicKey));
+      const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+      const blob=await crypto.subtle.encrypt({name:'AES-GCM',iv},await pwKey(pw,salt),enc.encode(JSON.stringify(jwk)));
+      if(!store.set('acc:'+nick,JSON.stringify({salt:b64(salt),iv:b64(iv),blob:b64(blob),pub})))throw 'Hesap kaydedilemedi: tarayıcı depolaması kapalı.';
+    }
+    const raw=store.get('acc:'+nick); if(!raw)throw 'Takma ad veya şifre hatalı.';
+    const a=JSON.parse(raw); let jwk;
+    try{jwk=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(a.iv)},await pwKey(pw,unb(a.salt)),unb(a.blob))))}
+    catch(e){throw 'Takma ad veya şifre hatalı.'}
+    const priv=await crypto.subtle.importKey('jwk',jwk,ECDH,false,['deriveKey']);
+    me={nick,code:a.pub,priv};contacts=JSON.parse(store.get('ct:'+nick)||'{}');
+    $('pw').value=$('pw2').value='';enter();
+  }catch(e){err.textContent=typeof e==='string'?e:'Bir hata oluştu. Tekrar deneyin.'}
+  $('go').disabled=false;
+};
+[$('nick'),$('pw'),$('pw2')].forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()}));
+
+async function enter(){
+  $('auth').classList.add('hidden');$('app').classList.remove('hidden');
+  $('mynick').textContent=me.nick;$('mycode').textContent=me.code;
+  $('myfp').textContent='Parmak izi: '+await fingerprint(me.code);
+  Object.values(contacts).forEach(c=>{c.msgs=[];c.unread=0});
+  renderList();
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(me.code);$('copy').textContent='Kopyalandı'}catch(e){const r=document.createRange();r.selectNodeContents($('mycode'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='Seçildi, kopyalayın'}setTimeout(()=>$('copy').textContent='Kodu kopyala',1800)};
+$('out').onclick=()=>{me=null;contacts={};current=null;keyCache={};$('app').classList.add('hidden');$('auth').classList.remove('hidden');$('msgs').innerHTML='<div class="ph">Başlamak için soldan bir kişi ekleyin. Anahtar kodu olmayan kişiye mesaj gönderilemez.</div>';$('tname').textContent='Kimse seçili değil';$('tfp').textContent='';$('txt').disabled=$('sb').disabled=true};
+
+function saveContacts(){const o={};for(const k in contacts)o[k]={name:contacts[k].name};store.set('ct:'+me.nick,JSON.stringify(o))}
+$('addb').onclick=async()=>{
+  const code=$('ccode').value.trim(), name=$('cname').value.trim(), e=$('aerr');e.textContent='';
+  try{
+    if(unb(code).length!==65)throw 0;
+    await crypto.subtle.importKey('raw',unb(code),ECDH,false,[]);
+  }catch(x){return e.textContent='Bu geçerli bir anahtar kod değil. Kodu eksiksiz yapıştırın.'}
+  if(code===me.code)return e.textContent='Bu sizin kendi kodunuz.';
+  if(!name)return e.textContent='Bu kişiye bir isim verin.';
+  contacts[code]={name,msgs:contacts[code]?contacts[code].msgs:[],unread:0};saveContacts();
+  $('ccode').value=$('cname').value='';renderList();select(code);
+};
+function renderList(){
+  const l=$('clist');l.innerHTML='';const ks=Object.keys(contacts);
+  if(!ks.length){l.innerHTML='<div class="empty">Henüz kimse yok.</div>';return}
+  ks.forEach(k=>{
+    const c=contacts[k],b=document.createElement('button');b.className='c';b.setAttribute('aria-current',k===current);
+    b.textContent=c.name;
+    if(c.unread){const d=document.createElement('span');d.className='dot';d.textContent=c.unread;b.prepend(d)}
+    const s=document.createElement('small');s.textContent=k.slice(0,16)+'…';b.appendChild(s);
+    b.onclick=()=>select(k);l.appendChild(b);
+  });
+}
+async function select(k){
+  current=k;contacts[k].unread=0;renderList();
+  $('tname').textContent=contacts[k].name;$('tfp').textContent='Parmak izi: '+await fingerprint(k);
+  $('txt').disabled=$('sb').disabled=false;renderMsgs();$('txt').focus();
+}
+function renderMsgs(){
+  const box=$('msgs');box.innerHTML='';const ms=contacts[current].msgs;
+  if(!ms.length){box.innerHTML='<div class="ph">Bu oturumda mesaj yok. Mesajlar yalnızca bu sayfa açıkken tutulur.</div>';return}
+  ms.forEach(m=>{const d=document.createElement('div');d.className='m'+(m.mine?' me':'');d.textContent=m.t;const t=document.createElement('time');t.textContent=m.at;d.appendChild(t);box.appendChild(d)});
+  box.scrollTop=box.scrollHeight;
+}
+const clock=()=>new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+
+$('sf').onsubmit=async e=>{
+  e.preventDefault();const t=$('txt').value.trim();if(!t||!current)return;
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await shared(current),enc.encode(t));
+  // Sunucunun göreceği tek şey bu zarf:
+  if(bus)bus.postMessage({to:current,from:me.code,iv:b64(iv),ct:b64(ct)});
+  contacts[current].msgs.push({mine:true,t,at:clock()});$('txt').value='';renderMsgs();
+};
+$('txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('sf').requestSubmit()}});
+
+if(bus)bus.onmessage=async ev=>{
+  const m=ev.data;if(!me||!m||m.to!==me.code)return;
+  let t;try{t=dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(m.iv)},await shared(m.from),unb(m.ct)))}catch(e){return}
+  if(!contacts[m.from]){contacts[m.from]={name:'Yeni kişi',msgs:[],unread:0};saveContacts()}
+  const c=contacts[m.from];c.msgs.push({mine:false,t,at:clock()});
+  if(m.from===current)renderMsgs();else c.unread++;
+  renderList();
+};
+})();
+</script>
+</body>
+</html>
